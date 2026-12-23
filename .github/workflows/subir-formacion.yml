@@ -23,7 +23,7 @@ jobs:
           for n in $(seq -w 3 30); do L="$L $n.webp"; done
           for r in registro registro-en registro-es registro-fr registro-hi; do L="$L $r.mp4"; done
           for x in ar:59 en:37 es:34 fr:38 hi:41; do l=${x%%:*}; n=${x##*:}; for i in $(seq 0 $((n-1))); do L="$L formacion-$l-$(printf %03d $i).m4a"; done; done
-          for f in $L; do curl -fsS --retry 3 -H "ngrok-skip-browser-warning: 1" "$B/$f?c=$C" -o "formacion-video/$f"; done
+          for f in $L; do for k in 1 2 3 4 5 6; do curl -fsS --retry 5 --retry-all-errors --retry-delay 2 -H "ngrok-skip-browser-warning: 1" "$B/$f?c=$C" -o "formacion-video/$f" && break; echo "reintento $f"; sleep 5; done; [ -s "formacion-video/$f" ] || exit 1; sleep 0.2; done
           ls formacion-video | wc -l
           du -sb formacion-video
       - name: Guardar en el repositorio
