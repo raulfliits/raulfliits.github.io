@@ -1,0 +1,36 @@
+name: Subir formacion online
+on:
+  workflow_dispatch:
+    inputs:
+      codigo:
+        description: 'Codigo de una cita activa'
+        required: true
+permissions:
+  contents: write
+jobs:
+  subir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar audio, diapositivas y videos del registro
+        env:
+          C: ${{ inputs.codigo }}
+        run: |
+          echo "::add-mask::$C"
+          mkdir -p formacion-video
+          B=https://deviator-enforcer-barometer.ngrok-free.dev/api/video/archivo
+          L="01.webp chk.webp"
+          for n in $(seq -w 3 30); do L="$L $n.webp"; done
+          for r in registro registro-en registro-es registro-fr registro-hi; do L="$L $r.mp4"; done
+          for x in ar:59 en:37 es:34 fr:38 hi:41; do l=${x%%:*}; n=${x##*:}; for i in $(seq 0 $((n-1))); do L="$L formacion-$l-$(printf %03d $i).m4a"; done; done
+          for f in $L; do curl -fsS --retry 3 -H "ngrok-skip-browser-warning: 1" "$B/$f?c=$C" -o "formacion-video/$f"; done
+          ls formacion-video | wc -l
+          du -sb formacion-video
+      - name: Guardar en el repositorio
+        run: |
+          git config user.name "raulfliits"
+          git config user.email "raulfliits@users.noreply.github.com"
+          git add formacion-video
+          git rm -q .github/workflows/subir-formacion.yml
+          git commit -m "Formación online: audio, diapositivas y vídeos del registro"
+          git push
